@@ -1,6 +1,4 @@
-# ASTRO-VET
-
-**Exoplanet Detection and Validation using a Bayesian 3D-CNN Framework**
+# ASTRO-VET — Exoplanet Detection and Validation using a Bayesian 3D-CNN Framework
 
 Final-year Computer Engineering project | 2026–2027 | Prototype in development
 
@@ -10,7 +8,7 @@ Planetary transits cause small dips in stellar brightness. Eclipsing binaries, b
 
 ASTRO-VET explores an automated approach to TESS candidate vetting that preserves spatiotemporal pixel information and combines deep learning, uncertainty estimation and astrophysical checks.
 
-## Proposed architecture
+## System architecture
 
 ```mermaid
 flowchart TD
@@ -25,11 +23,11 @@ flowchart TD
  H -.-> E
  classDef current fill:#0e7490,color:#fff,stroke:#67e8f9
  classDef planned fill:#312e81,color:#fff,stroke:#a5b4fc
- class A,B current
- class C,D,E,F,G,H planned
+ class A,B,C,E current
+ class D,F,G,H planned
 ```
 
-Teal: data source and existing preprocessing prototype. Purple: proposed pipeline stages.
+Teal: existing source modules and data source. Purple: remaining integration and evaluation stages.
 
 ## Implementation status
 
@@ -37,14 +35,20 @@ Teal: data source and existing preprocessing prototype. Purple: proposed pipelin
 | :--- | :--- | :--- |
 | Sentinel | MAST queries, hard quality bitmask, aperture photometry, normalized and flattened light curves | Prototype present |
 | Tensor dataset | FITS loading, CSV label matching, per-pixel Z-score normalization, padding/cropping | Prototype present |
-| AI scanner | Bayesian 3D-CNN using PyTorch | Planned / not verified |
-| Uncertainty | Monte Carlo Dropout; confidence calibration to be evaluated | Planned |
-| Physics validator | PINN, centroid offsets, secondary eclipses, odd-even depth and transit-shape checks | Planned |
+| AI scanner | Two Conv3d blocks, adaptive pooling, dropout and sigmoid classifier | Implemented prototype |
+| Uncertainty | Dropout implemented; repeated stochastic inference and calibration pending | Partial implementation |
+| Physics validator | Centroid shift, odd-even depth parity and Keplerian PINN penalty | Implemented prototype; training integration and additional checks pending |
+| Training | Adam, binary cross-entropy, five-epoch loop and checkpoint saving | Implemented prototype |
+| Sandbox | Ten configured labelled TESS targets and incremental CSV generation | Implemented prototype |
 | Orchestration | Celery and Redis | Planned |
 | Provenance | DVC dataset and model versioning | Planned |
 | Candidate report | Classification, confidence, uncertainty and remarks | Planned |
 
-The dataset returns a single-channel tensor of shape `[1, 18000, 15, 15]` by default. A batched 3D-CNN input would have shape `[B, 1, T, H, W]`. Candidate-window extraction and full training/evaluation remain development goals.
+The dataset returns a single-channel tensor of shape `[1, 18000, 15, 15]` by default. A batched 3D-CNN input would have shape `[B, 1, T, H, W]`. Candidate-window extraction and full evaluation remain development goals. The training script uses binary cross-entropy; the separately implemented Keplerian penalty is not yet integrated into that loss.
+
+## Existing prototype output
+
+![Sentinel TESS pixel heatmap and normalized light curve](notebooks/TIC_261136679_Sentinel_Output.png)
 
 ## Research methodology
 
@@ -89,18 +93,26 @@ The Sentinel script queries TIC 261136679, sector 1, and saves a visualization u
 The tensor dataset expects downloaded FITS files under `data/` and a `data/sandbox_labels.csv` containing `tic_id` and `label` columns.
 
 ```bash
+python src/build_sandbox.py
 python src/dataset.py
+python src/model.py
+python src/train.py
+python src/physics.py
 ```
+
+The sandbox downloads available TESS files for ten configured targets. The model script tests a dummy tensor; the physics script uses simulated candidate inputs. Training saves `astrovet_prototype.pth` if successful.
 
 These commands are based on inspected source files; execution has not been independently tested. The explicit pandas installation covers an import missing from the current requirements file.
 
 ## Roadmap
 
 - [x] Sentinel and tensor dataset prototype present
-- [ ] Prepare labelled planet and false-positive training data
-- [ ] Build and train Bayesian 3D-CNN
-- [ ] Evaluate MC Dropout uncertainty and calibration
-- [ ] Implement and evaluate physics validation
+- [x] Sandbox dataset acquisition script
+- [x] 3D-CNN architecture and training loop
+- [x] Physics validator and Keplerian PINN penalty
+- [ ] Expand labelled data and evaluate trained model
+- [ ] Implement repeated MC Dropout inference and evaluate calibration
+- [ ] Integrate physics penalty into training and evaluate validation checks
 - [ ] Integrate asynchronous processing and DVC
 - [ ] Generate candidate reports and evaluate the full pipeline
 
