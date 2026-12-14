@@ -1,4 +1,4 @@
-# ASTRO-VET — Exoplanet Detection and Validation using a Bayesian 3D-CNN Framework
+# ASTRO-VET: A Bayesian 3D-CNN Framework for AI-Enabled Detection and Physics-Grounded Vetting of Exoplanets from Noisy Astronomical Light Curves
 
 Final-year Computer Engineering project | 2026–2027 | Prototype in development
 
